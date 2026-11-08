@@ -13,6 +13,7 @@ import {
   buildAiRequestHeaders,
   getSelectedGeminiModel,
 } from "@/lib/gemini/client-config";
+import { useReviewSession } from "@/hooks/useReviewSession";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -27,6 +28,7 @@ interface BulkRow {
 
 export default function AddWordsPage() {
   const router = useRouter();
+  const { addWords } = useReviewSession();
   const [activeTab, setActiveTab] = useState<Tab>("quick");
 
   // Quick Add State
@@ -63,6 +65,9 @@ export default function AddWordsPage() {
       if (!res.ok) throw new Error("Failed to add word");
 
       const data = await res.json();
+      if (data.word) {
+        addWords([data.word]);
+      }
       
       // Add to recent list
       setRecentWords((prev) => [
@@ -138,6 +143,11 @@ export default function AddWordsPage() {
       });
 
       if (!res.ok) throw new Error("Failed to bulk import");
+
+      const data = await res.json();
+      if (Array.isArray(data.words)) {
+        addWords(data.words);
+      }
 
       toast.success(`Successfully imported ${parsedRows.length} words!`);
       setBulkText("");

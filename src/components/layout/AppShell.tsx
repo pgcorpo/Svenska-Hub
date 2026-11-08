@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { ReviewSessionProvider } from "@/hooks/useReviewSession";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -10,7 +11,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname === "/login" || pathname.startsWith("/auth");
 
   return (
-    <>
+    <ReviewSessionProvider>
       <div
         className={cn(
           "min-h-dvh bg-background",
@@ -20,6 +21,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       {!hideNav && <BottomNav />}
-    </>
+    </ReviewSessionProvider>
   );
 }

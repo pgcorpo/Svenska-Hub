@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { buildPairedCardProgressRows } from "@/lib/fsrs/scheduler";
 
 export async function POST(request: Request) {
   try {
@@ -33,34 +32,23 @@ export async function POST(request: Request) {
       added_by: user.id,
     }));
 
-    // 1. Bulk insert vocabulary
     const { data: insertedWords, error: insertError } = await serviceClient
       .from("vocabulary")
       .insert(vocabularyRows)
-      .select("id");
+      .select(
+        "id, swedish_word, english_meaning, gender, grammar_forms, example_sv, example_en, added_by, created_at"
+      );
 
     if (insertError || !insertedWords) {
       console.error("Failed to bulk insert vocabulary:", insertError);
       return NextResponse.json({ error: "Failed to save vocabulary" }, { status: 500 });
     }
 
-    // 2. Bulk insert card_progress for paired users
-    const progressEntries = buildPairedCardProgressRows(
-      insertedWords.map((w) => w.id),
-      user.id
-    );
-
-    if (progressEntries.length > 0) {
-      const { error: progressError } = await serviceClient
-        .from("card_progress")
-        .insert(progressEntries);
-
-      if (progressError) {
-        console.error("Failed to bulk create card progress:", progressError);
-      }
-    }
-
-    return NextResponse.json({ success: true, count: insertedWords.length });
+    return NextResponse.json({
+      success: true,
+      count: insertedWords.length,
+      words: insertedWords,
+    });
   } catch (error) {
     console.error("Bulk add error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

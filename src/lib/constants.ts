@@ -5,10 +5,6 @@
 export const APP_NAME = "Svenska Hub";
 export const APP_DESCRIPTION = "Learn Swedish together with AI-powered flashcards";
 
-// Daily limits (defaults, also stored per-user in profiles)
-export const DEFAULT_DAILY_NEW_LIMIT = 20;
-export const DEFAULT_DAILY_REVIEW_LIMIT = 100;
-
 // Gemini model options (dynamic selection + fallback order)
 export const GEMINI_MODELS = [
   {

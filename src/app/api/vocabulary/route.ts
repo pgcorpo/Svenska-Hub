@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { buildPairedCardProgressRows } from "@/lib/fsrs/scheduler";
 import { extractVocabulary } from "@/lib/gemini/ingest";
 
 const LIST_LIMIT = 500;
@@ -111,12 +110,14 @@ export async function POST(request: Request) {
       }
     }
 
-    // Insert into vocabulary table (using service client to bypass RLS if needed, or normal client)
+    // Insert into vocabulary table
     const serviceClient = createServiceClient();
     const { data: word, error: insertError } = await serviceClient
       .from("vocabulary")
       .insert({ ...finalData, added_by: user.id })
-      .select("id")
+      .select(
+        "id, swedish_word, english_meaning, gender, grammar_forms, example_sv, example_en, added_by, created_at"
+      )
       .single();
 
     if (insertError || !word) {
@@ -124,19 +125,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Failed to save vocabulary" }, { status: 500 });
     }
 
-    // Create card_progress for paired users
-    const progressEntries = buildPairedCardProgressRows([word.id], user.id);
-    const { error: progressError } = await serviceClient
-      .from("card_progress")
-      .insert(progressEntries);
-
-    if (progressError) {
-      console.error("Failed to create card progress:", progressError);
-    }
-
     return NextResponse.json({
       success: true,
-      word: { ...finalData, id: word.id },
+      word,
       model_used: modelUsed,
     });
   } catch (error) {

@@ -121,13 +121,16 @@ export function formatCardInterval(card: Card): string {
  */
 export function createNewCardProgress(
   userId: string,
-  wordId: string
-): Omit<CardProgress, "id" | "created_at"> {
+  wordId: string,
+  createdAt?: string
+): CardProgress {
   const card = createEmptyCard();
+  const dueIso = card.due.toISOString();
   return {
+    id: `${userId}:${wordId}`,
     user_id: userId,
     word_id: wordId,
-    due_date: card.due.toISOString(),
+    due_date: dueIso,
     stability: card.stability,
     difficulty: card.difficulty,
     elapsed_days: card.elapsed_days,
@@ -136,26 +139,8 @@ export function createNewCardProgress(
     lapses: card.lapses,
     state: card.state,
     last_review: null,
+    created_at: createdAt ?? dueIso,
   };
-}
-
-/**
- * Build initial card_progress entries for all paired users (plus optional current user)
- * across one or more vocabulary word IDs.
- */
-export function buildPairedCardProgressRows(
-  wordIds: string[],
-  currentUserId?: string
-): Omit<CardProgress, "id" | "created_at">[] {
-  const pairUserIds =
-    process.env.PAIR_USER_IDS?.split(",").map((id) => id.trim()) || [];
-  const targetUsers = Array.from(
-    new Set([...pairUserIds, ...(currentUserId ? [currentUserId] : [])])
-  ).filter(Boolean);
-
-  return wordIds.flatMap((wordId) =>
-    targetUsers.map((userId) => createNewCardProgress(userId, wordId))
-  );
 }
 
 export { Rating };

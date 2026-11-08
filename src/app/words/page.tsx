@@ -15,9 +15,11 @@ import {
 } from "@/components/ui/card";
 import { AiSettingsBar } from "@/components/gemini/AiSettingsBar";
 import { enrichWordWithAi } from "@/lib/gemini/client-config";
+import { useReviewSession } from "@/hooks/useReviewSession";
 import type { VocabularyWord } from "@/types";
 
 export default function WordsPage() {
+  const { updateWord, removeWord } = useReviewSession();
   const [words, setWords] = useState<VocabularyWord[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,6 +99,7 @@ export default function WordsPage() {
       setWords((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item))
       );
+      updateWord(updated);
 
       if (updateModalState && editing?.id === updated.id) {
         setEditEn(updated.english_meaning || "");
@@ -154,6 +157,10 @@ export default function WordsPage() {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Save failed");
       }
+      const { word: updated } = await res.json();
+      if (updated) {
+        updateWord(updated);
+      }
       toast.success("Word updated");
       closeEdit();
       await load();
@@ -175,6 +182,7 @@ export default function WordsPage() {
     try {
       const res = await fetch(`/api/vocabulary/${w.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
+      removeWord(w.id);
       toast.success("Word deleted");
       await load();
     } catch {

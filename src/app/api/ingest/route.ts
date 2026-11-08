@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractVocabulary } from "@/lib/gemini/ingest";
 import { createServiceClient } from "@/lib/supabase/server";
-import { buildPairedCardProgressRows } from "@/lib/fsrs/scheduler";
 
 export async function POST(request: NextRequest) {
   // 1. Validate Bearer token
@@ -54,18 +53,6 @@ export async function POST(request: NextRequest) {
         { error: "Failed to save vocabulary" },
         { status: 500 }
       );
-    }
-
-    // 5. Create card_progress for paired users
-    const progressEntries = buildPairedCardProgressRows([word.id]);
-    if (progressEntries.length > 0) {
-      const { error: progressError } = await supabase
-        .from("card_progress")
-        .insert(progressEntries);
-
-      if (progressError) {
-        console.error("Failed to create card progress:", progressError);
-      }
     }
 
     return NextResponse.json({

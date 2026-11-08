@@ -93,7 +93,7 @@ export interface HistoryEntry {
 
 export interface PendingMutation {
   id: string;
-  progressId: string;
+  userId: string;
   wordId: string;
   updates: Partial<CardProgress>;
 }
@@ -106,7 +106,10 @@ export type ReviewAction =
   | { type: "TOGGLE_REVEAL" }
   | { type: "NAVIGATE"; direction: "next" | "prev" }
   | { type: "GRADE"; rating: 1 | 4; newProgress: CardProgress }
+  | { type: "ADD_WORDS"; words: VocabularyWord[]; userId: string }
   | { type: "UPDATE_WORD"; word: VocabularyWord }
+  | { type: "REMOVE_WORD"; wordId: string }
   | { type: "UNDO" }
   | { type: "MUTATION_SYNCED"; mutationId: string }
-  | { type: "SET_LOADING"; isLoading: boolean };
+  | { type: "SET_LOADING"; isLoading: boolean }
+  | { type: "RESET" };
