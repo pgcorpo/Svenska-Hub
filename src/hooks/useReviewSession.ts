@@ -10,6 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
   createNewCardProgress,
@@ -181,6 +182,7 @@ function reviewReducer(
           lapses: action.newProgress.lapses,
           state: action.newProgress.state,
           last_review: action.newProgress.last_review,
+          mastered_at: action.newProgress.mastered_at,
         },
       };
 
@@ -226,6 +228,7 @@ function reviewReducer(
           lapses: lastEntry.previousProgress.lapses,
           state: lastEntry.previousProgress.state,
           last_review: lastEntry.previousProgress.last_review,
+          mastered_at: lastEntry.previousProgress.mastered_at ?? null,
         },
       };
 
@@ -295,6 +298,9 @@ function useReviewSessionInternal() {
       const progress: CardProgress =
         existing ?? createNewCardProgress(userId, word.id, word.created_at);
 
+      // "Got it" = mastered forever: never show it to this user again
+      if (progress.mastered_at) continue;
+
       if (progress.state === 0) {
         newCards.push({ word, progress });
       } else if (progress.due_date <= cutoffIso) {
@@ -360,6 +366,7 @@ function useReviewSessionInternal() {
       .then(({ error }) => {
         if (error) {
           console.error("Sync failed:", error);
+          toast.error("Could not save your answer — this word may show up again");
         }
         dispatch({ type: "MUTATION_SYNCED", mutationId: mutation.id });
         syncingRef.current = false;
@@ -393,20 +400,32 @@ function useReviewSessionInternal() {
     dispatch({ type: "REMOVE_WORD", wordId });
   }, []);
 
-  // Binary FSRS grading: 1 = Forgot (Again), 4 = Got it (Easy)
+  // Binary grading:
+  //   1 = Forgot → FSRS "Again" (comes back soon)
+  //   4 = Got it → mastered forever (never shown to this user again; deleted
+  //       from the shared pool by a DB trigger once every user has mastered it)
   const grade = useCallback(
     (rating: 1 | 4) => {
       const currentCard = state.queue[state.currentIndex];
       if (!currentCard) return;
 
-      const nextStates = getNextStates(currentCard.progress);
-      const result = nextStates[rating];
-      const newCard = result.card;
-
-      const newProgress: CardProgress = {
-        ...currentCard.progress,
-        ...progressFromCard(newCard),
-      };
+      let newProgress: CardProgress;
+      if (rating === 4) {
+        const nowIso = new Date().toISOString();
+        newProgress = {
+          ...currentCard.progress,
+          reps: currentCard.progress.reps + 1,
+          last_review: nowIso,
+          mastered_at: nowIso,
+        };
+      } else {
+        const newCard = getNextStates(currentCard.progress)[1].card;
+        newProgress = {
+          ...currentCard.progress,
+          ...progressFromCard(newCard),
+          mastered_at: null,
+        };
+      }
 
       dispatch({ type: "GRADE", rating, newProgress });
     },

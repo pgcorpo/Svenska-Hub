@@ -44,6 +44,8 @@ export interface CardProgress {
   lapses: number;
   state: State;
   last_review: string | null;
+  /** Set when this user marked the word "Got it" — it is never shown to them again. */
+  mastered_at: string | null;
   created_at: string;
 }
 

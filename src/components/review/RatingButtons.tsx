@@ -12,12 +12,12 @@ interface Props {
 }
 
 export function RatingButtons({ progress, onGrade, disabled }: Props) {
-  // Pre-calculate intervals for binary buttons (1 = Forgot/Again, 4 = Got it/Easy)
+  // 1 = Forgot → FSRS "Again" interval; 4 = Got it → mastered, never shown again
   const intervals = useMemo(() => {
     const states = getNextStates(progress);
     return {
       1: formatCardInterval(states[1].card),
-      4: formatCardInterval(states[4].card),
+      4: "never again",
     };
   }, [progress]);
 

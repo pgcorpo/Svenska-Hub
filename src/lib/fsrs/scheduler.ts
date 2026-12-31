@@ -38,7 +38,7 @@ export function cardFromProgress(progress: CardProgress): Card {
  */
 export function progressFromCard(
   card: Card
-): Omit<CardProgress, "id" | "user_id" | "word_id" | "created_at"> {
+): Omit<CardProgress, "id" | "user_id" | "word_id" | "created_at" | "mastered_at"> {
   return {
     due_date: card.due.toISOString(),
     stability: card.stability,
@@ -139,6 +139,7 @@ export function createNewCardProgress(
     lapses: card.lapses,
     state: card.state,
     last_review: null,
+    mastered_at: null,
     created_at: createdAt ?? dueIso,
   };
 }
